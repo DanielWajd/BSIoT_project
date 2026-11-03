@@ -37,7 +37,8 @@ for file in data_path.rglob("*.csv"):
     df["device"] = device
     df["attack_type"] = attack_type
     df["label"] = label
-
+    df["source_file"] = str(file.relative_to(data_path))
+    
     data.append(df)
 
 result = pd.concat(data, ignore_index=True)

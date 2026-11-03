@@ -1,2 +1,3 @@
 /data/N-BaIoT
 data/data_merged.parquet
+/src/data_analysis/pre_plots
