@@ -19,6 +19,10 @@ print("Records removed as duplicates: ", duplicates)
 
 print("Number of records after drop duplicates: ", len(df))
 
+# float32 halves RAM; sklearn trees use float32 internally anyway
+float_columns = df.select_dtypes(include = "float64").columns
+df[float_columns] = df[float_columns].astype("float32")
+
 df.to_parquet(output_path, index=False)
 
 print("\nCompleted!")

@@ -15,6 +15,7 @@ from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_s
 data_path = Path("data/data_cleaned.parquet")
 
 models_dir = Path("models")
+models_dir.mkdir(parents = True, exist_ok = True)
 
 print("Loading data...")
 
@@ -27,11 +28,13 @@ print("Number of records:", len(df))
 metadata_columns = ["device", "attack_type", "label", "source_file"]
 
 X = df.drop(columns = metadata_columns, errors = "ignore")
-X = X.select_dtypes(include = "number")
+X = X.select_dtypes(include = "number").astype("float32")
 
 y = df["label"].astype(int) #binary
 
 groups = df["device"]
+
+del df # free RAM, X/y/groups hold everything needed
 
 feature_columns = X.columns.tolist()
 
@@ -63,13 +66,15 @@ y_val = y.iloc[val_idx]
 X_test = X.iloc[test_idx]
 y_test = y.iloc[test_idx]
 
+del X # splits above are copies
+
 def show_split_info(name, indices):
 
     print(f"\n{name}")
 
     print("Number of records:", len(indices))
 
-    print("Devices:", df.iloc[indices]["device"].unique().tolist())
+    print("Devices:", groups.iloc[indices].unique().tolist())
 
     print("Class distribution:", y.iloc[indices].value_counts().sort_index().to_dict())
 
@@ -161,6 +166,8 @@ print("\nBest model:", best_model_name)
 
 X_train_final = pd.concat([X_train, X_val])
 y_train_final = pd.concat([y_train, y_val])
+
+del X_train, X_val # not used after this point
 
 best_model = models[best_model_name]
 

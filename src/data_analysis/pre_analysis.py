@@ -7,6 +7,7 @@ from pathlib import Path
 data_path = "data/data_merged.parquet"
 
 plots_dir = Path("src/data_analysis/pre_plots")
+plots_dir.mkdir(parents = True, exist_ok = True)
 
 print("Loading data...")
 
