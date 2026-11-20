@@ -29,6 +29,12 @@ print(df["device"].value_counts())
 print("\nNumber of records per attack type:")
 print(df["attack_type"].value_counts())
 
+print("\nClass distribution per device:")
+print(df.groupby(["device", "label"]).size().unstack(fill_value = 0))
+
+print("\nClass percentages per device:")
+print(df.groupby("device")["label"].value_counts(normalize = True).mul(100).round(2))
+
 print("\nBenign / attack classification:")
 print(df["label"].value_counts())
 

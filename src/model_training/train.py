@@ -20,7 +20,7 @@ models_dir.mkdir(parents = True, exist_ok = True)
 print("Loading data...")
 
 df = pd.read_parquet(data_path)
-df = df.reset_index(drop=True)
+df = df.reset_index(drop = True)
 
 print("Data loaded!")
 print("Number of records:", len(df))
@@ -34,7 +34,7 @@ y = df["label"].astype(int) #binary
 
 groups = df["device"]
 
-del df # free RAM, X/y/groups hold everything needed
+del df
 
 feature_columns = X.columns.tolist()
 
@@ -66,7 +66,7 @@ y_val = y.iloc[val_idx]
 X_test = X.iloc[test_idx]
 y_test = y.iloc[test_idx]
 
-del X # splits above are copies
+del X 
 
 def show_split_info(name, indices):
 
@@ -77,11 +77,6 @@ def show_split_info(name, indices):
     print("Devices:", groups.iloc[indices].unique().tolist())
 
     print("Class distribution:", y.iloc[indices].value_counts().sort_index().to_dict())
-
-
-show_split_info("TRAIN", train_idx)
-show_split_info("VALIDATION", val_idx)
-show_split_info("TEST", test_idx)
 
 
 for name, target in [("Train", y_train), ("Validation", y_val), ("Test", y_test)]:
