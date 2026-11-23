@@ -176,7 +176,7 @@ final_training_time = time.perf_counter() - start_time
 
 print("Final training time:", round(final_training_time, 2), "seconds")
 
-print("\n--- FINAL TEST RESULTS ---")
+print("\nFinal test results")
 
 test_results = evaluate_model(best_model, X_test, y_test)
 
