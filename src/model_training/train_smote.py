@@ -163,7 +163,7 @@ validation_df = validation_df.sort_values(by="f1", ascending = False)
 print("\n--- VALIDATION RESULTS ---")
 print(validation_df.to_string(index=False))
 
-validation_df.to_csv(models_dir / "validation_results.csv", index=False)
+validation_df.to_csv(models_dir / "validation_results_smote.csv", index=False)
 
 best_model_name = validation_df.iloc[0]["model"]
 
@@ -211,7 +211,7 @@ pd.DataFrame([test_results]).to_csv(models_dir / "test_results.csv", index = Fal
 
 model_bundle = {"model": best_model, "feature_columns": feature_columns, "target": "label", "best_model_name": best_model_name}
 
-joblib.dump(model_bundle, models_dir / "best_model.joblib")
+joblib.dump(model_bundle, models_dir / "best_model_smote.joblib")
 
 print("\nBest model saved successfully!")
 print("Model:", best_model_name)
