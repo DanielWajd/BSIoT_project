@@ -186,7 +186,7 @@ final_training_time = time.perf_counter() - start_time
 
 print("Final training time:", round(final_training_time, 2), "seconds")
 
-print("\n--- FINAL TEST RESULTS ---")
+print("\nFinal test results")
 
 test_results = evaluate_model(best_model, X_test, y_test)
 
@@ -211,7 +211,7 @@ pd.DataFrame([test_results]).to_csv(models_dir / "test_results.csv", index = Fal
 
 model_bundle = {"model": best_model, "feature_columns": feature_columns, "target": "label", "best_model_name": best_model_name}
 
-joblib.dump(model_bundle, models_dir / "best_model.joblib")
+joblib.dump(model_bundle, models_dir / "best_model_smote.joblib")
 
 print("\nBest model saved successfully!")
 print("Model:", best_model_name)

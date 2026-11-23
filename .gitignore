@@ -2,3 +2,4 @@
 data/data_merged.parquet
 /src/data_analysis/pre_plots
 /data
+/results
