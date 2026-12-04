@@ -10,12 +10,16 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, classification_report)
+from resource_monitor import ResourceMonitor
 
 
 data_path = Path("data/data_cleaned.parquet")
 
 models_dir = Path("models")
 models_dir.mkdir(parents = True, exist_ok = True)
+
+monitor = ResourceMonitor(models_dir / "resources_3")
+monitor.set_stage("Loading data")
 
 print("Loading data...")
 
@@ -41,6 +45,8 @@ feature_columns = X.columns.tolist()
 print("\nNumber of features:", len(feature_columns))
 print("Target distribution:")
 print(y.value_counts())
+
+monitor.set_stage("Splitting data")
 
 test_split = GroupShuffleSplit(n_splits = 1, test_size = 2, random_state = 42)
 
@@ -127,6 +133,8 @@ for name, model in models.items():
 
     print(f"\nTraining: {name}")
 
+    monitor.set_stage(f"Train + validate: {name}")
+
     start_time = time.perf_counter()
 
     model.fit(X_train, y_train)
@@ -143,13 +151,13 @@ for name, model in models.items():
     validation_results.append(results)
 
     print("Training time:", round(training_time, 2), "seconds")
-    print("Validation F1:", round(results["f1"], 4))
+    #print("Validation F1:", round(results["f1"], 4))
 
 validation_df = pd.DataFrame(validation_results)
 
-validation_df = validation_df[["model", "accuracy", "precision", "recall", "f1", "fpr", "training_time", "prediction_time"]]
+validation_df = validation_df[["model", "accuracy", "precision_macro", "recall_macro", "f1_macro", "f1_weighted", "training_time", "prediction_time"]]
 
-validation_df = validation_df.sort_values(by="f1", ascending = False)
+validation_df = validation_df.sort_values(by="f1_macro", ascending = False)
 
 print("\n--- VALIDATION RESULTS ---")
 print(validation_df.to_string(index=False))
@@ -169,6 +177,8 @@ best_model = models[best_model_name]
 
 print("\nRetraining best model on train + validation...")
 
+monitor.set_stage(f"Retrain: {best_model_name}")
+
 start_time = time.perf_counter()
 
 best_model.fit(X_train_final, y_train_final)
@@ -178,6 +188,8 @@ final_training_time = time.perf_counter() - start_time
 print("Final training time:", round(final_training_time, 2), "seconds")
 
 print("\nFinal test results")
+
+monitor.set_stage("Test evaluation")
 
 test_results = evaluate_model(best_model, X_test, y_test)
 
