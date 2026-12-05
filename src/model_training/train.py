@@ -10,12 +10,16 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, classification_report)
+from resource_monitor import ResourceMonitor
 
 
 data_path = Path("data/data_cleaned.parquet")
 
 models_dir = Path("models")
 models_dir.mkdir(parents = True, exist_ok = True)
+
+monitor = ResourceMonitor(models_dir / "resources_1")
+monitor.set_stage("Loading data")
 
 print("Loading data...")
 
@@ -41,6 +45,8 @@ feature_columns = X.columns.tolist()
 print("\nNumber of features:", len(feature_columns))
 print("Target distribution:")
 print(y.value_counts())
+
+monitor.set_stage("Splitting data")
 
 test_split = GroupShuffleSplit(n_splits = 1, test_size = 2, random_state = 42)
 
@@ -126,6 +132,8 @@ for name, model in models.items():
 
     print(f"\nTraining: {name}")
 
+    monitor.set_stage(f"Train + validate: {name}")
+
     start_time = time.perf_counter()
 
     model.fit(X_train, y_train)
@@ -153,7 +161,7 @@ validation_df = validation_df.sort_values(by="f1", ascending = False)
 print("\n--- VALIDATION RESULTS ---")
 print(validation_df.to_string(index=False))
 
-validation_df.to_csv(models_dir / "validation_results.csv", index=False)
+validation_df.to_csv(models_dir / "validation_results_1.csv", index=False)
 
 best_model_name = validation_df.iloc[0]["model"]
 
@@ -168,6 +176,8 @@ best_model = models[best_model_name]
 
 print("\nRetraining best model on train + validation...")
 
+monitor.set_stage(f"Retrain: {best_model_name}")
+
 start_time = time.perf_counter()
 
 best_model.fit(X_train_final, y_train_final)
@@ -177,6 +187,8 @@ final_training_time = time.perf_counter() - start_time
 print("Final training time:", round(final_training_time, 2), "seconds")
 
 print("\nFinal test results")
+
+monitor.set_stage("Test evaluation")
 
 test_results = evaluate_model(best_model, X_test, y_test)
 
@@ -197,11 +209,11 @@ print(classification_report(y_test,test_predictions, labels = [0, 1], target_nam
 test_results["model"] = best_model_name
 test_results["final_training_time"] = final_training_time
 
-pd.DataFrame([test_results]).to_csv(models_dir / "test_results.csv", index = False)
+pd.DataFrame([test_results]).to_csv(models_dir / "test_results_1.csv", index = False)
 
 model_bundle = {"model": best_model, "feature_columns": feature_columns, "target": "label", "best_model_name": best_model_name}
 
-joblib.dump(model_bundle, models_dir / "best_model.joblib")
+joblib.dump(model_bundle, models_dir / "best_model_1.joblib")
 
 print("\nBest model saved successfully!")
 print("Model:", best_model_name)
