@@ -7,12 +7,23 @@ from pydantic import BaseModel
 
 project_path = Path(__file__).resolve().parents[2]
 
-model_path = project_path/"models"/"best_model.joblib"
+binary_model_path = project_path/"models"/"best_model_1.joblib"
+multiclass_model_path = project_path/"models"/"best_model_3.joblib"
 
-model_bundle = joblib.load(model_path)
+binary_bundle = joblib.load(binary_model_path)
+multiclass_bundle = joblib.load(multiclass_model_path)
 
-model = model_bundle["model"]
-feature_columns = model_bundle["feature_columns"]
+binary_bundle = joblib.load(binary_model_path)
+multiclass_bundle = joblib.load(multiclass_model_path)
+
+binary_model = binary_bundle["model"]
+multiclass_model = multiclass_bundle["model"]
+
+feature_columns = binary_bundle["feature_columns"]
+multiclass_features = multiclass_bundle["feature_columns"]
+
+if feature_columns != multiclass_features:
+        raise ValueError("Binary and multiclass models use different features!")
 
 app = FastAPI()
 
@@ -22,9 +33,7 @@ class TrafficData(BaseModel):
 @app.get("/")
 def home():
 
-    return {
-        "message": "Running"
-    }
+    return {"message": "Running"}
 
 @app.post("/analyze")
 def analyze_traffic(data: TrafficData):
@@ -50,21 +59,27 @@ def analyze_traffic(data: TrafficData):
     if X.isna().any().any():
         raise HTTPException(status_code = 400, detail = "Missing feature values!")
 
-    predictions = model.predict(X)
+    binary_predictions = binary_model.predict(X)
 
     results = []
 
-    for i, prediction in enumerate(predictions):
+    for i, prediction in enumerate(binary_predictions):
 
         decision = "benign" if prediction == 0 else "attack"
 
-        results.append({"record_id": i + 1, "prediction": int(prediction), "decision": decision})
+        results.append({"record_id": i + 1, "prediction": int(prediction), "decision": decision, "attack_type": "not applicable"})
+
+    attack_indices = [i for i, prediction in enumerate(binary_predictions) if prediction == 1]
+
+    if attack_indices:
+
+        attack_records = X.iloc[attack_indices]
+
+        multiclass_predictions = multiclass_model.predict(attack_records)
+
+        for index, attack_type in zip(attack_indices, multiclass_predictions): 
+            results[index]["attack_type"] = str(attack_type)
 
     attack_count = sum(result["prediction"] == 1 for result in results)
 
-    return {
-        "analyzed_records": len(results),
-        "detected_attacks": attack_count,
-        "normal_traffic": len(results) - attack_count,
-        "results": results
-    }
+    return {"analyzed_records": len(results), "detected_attacks": attack_count, "normal_traffic": len(results) - attack_count, "results": results}

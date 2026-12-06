@@ -22,12 +22,13 @@ def load_data():
     df = pd.read_csv(file_path)
 
     labels = df["label"].copy() if "label" in df.columns else None
+    attack_types = df["attack_type"].copy() if "attack_type" in df.columns else None
 
     excluded_columns = ["label", "attack_type", "device", "source_file"]
 
     X = df.drop(columns = excluded_columns, errors = "ignore")
 
-    return X, labels
+    return X, labels, attack_types
 
 def send_to_api(batch):
 
@@ -54,40 +55,52 @@ def save_results(results):
     alerts_df.to_csv(alerts_path, index=False)
 
 
-def analyze_batch(X_batch, labels, start_index):
+def analyze_batch(X_batch, labels, attack_types, start_index):
 
     predictions = send_to_api(X_batch)
 
     batch_results = []
 
     for i, prediction in enumerate(predictions):
+
         record_id = start_index + i
 
         predicted_label = int(prediction["prediction"])
+        predicted_attack_type = prediction["attack_type"]
 
-        result = {"record_id": record_id, "prediction": predicted_label, "decision": prediction["decision"]}
+        result = {"record_id": record_id + 1, "prediction": predicted_label, "decision": prediction["decision"], "attack_type": predicted_attack_type}
 
         if labels is not None:
+
             true_label = int(labels.iloc[record_id])
 
             result["true_label"] = true_label
-            result["correct"] = (true_label == predicted_label)
+            result["correct"] = true_label == predicted_label
+
+        if attack_types is not None:
+
+            true_attack_type = attack_types.iloc[record_id]
+
+            result["true_attack_type"] = true_attack_type
+
+            if predicted_label == 1 and labels is not None and true_label == 1:
+                result["multiclass_correct"] = (predicted_attack_type == true_attack_type)
 
         batch_results.append(result)
 
     return batch_results
 
-def analyze_all(X, labels):
+def analyze_all(X, labels, attack_types):
 
     print("\nStarting...")
 
-    all_results = analyze_batch(X, labels, start_index = 0)
+    all_results = analyze_batch(X, labels, attack_types, start_index = 0)
 
     save_results(all_results)
 
     return all_results
 
-def simulate_iot_traffic(X, labels):
+def simulate_iot_traffic(X, labels, attack_types):
 
     print("\nStarting simulation...")
     print(f"Batch size: 10")
@@ -102,7 +115,7 @@ def simulate_iot_traffic(X, labels):
 
         print(f"Sending records {start} - {end - 1}")
 
-        batch_results = analyze_batch(batch, labels, start_index = start)
+        batch_results = analyze_batch(batch, labels, attack_types, start_index = start)
 
         all_results.extend(batch_results)
 
@@ -128,11 +141,29 @@ def evaluate_results(results):
     y_true = results_df["true_label"]
     y_pred = results_df["prediction"]
 
-    print("\nClassification report:")
-    print(classification_report( y_true, y_pred, target_names = ["benign", "attack"], zero_division = 0))
+    print("\nBINARY REPORT:")
+    print(classification_report(y_true, y_pred, labels=[0, 1], target_names=["benign", "attack"], zero_division=0))
 
-    print("Confusion matrix:")
+    print("Binary confusion matrix:")
     print(confusion_matrix(y_true, y_pred))
+
+    if "multiclass_correct" in results_df.columns:
+
+        multiclass_results = results_df.dropna(subset = ["multiclass_correct"])
+
+        if not multiclass_results.empty:
+
+            y_true_multi = multiclass_results["true_attack_type"]
+            y_pred_multi = multiclass_results["attack_type"]
+
+            print("\nMULTICLASS REPORT:")
+            print(classification_report(y_true_multi, y_pred_multi,zero_division = 0))
+
+            correct = multiclass_results["multiclass_correct"].sum()
+            total = len(multiclass_results)
+
+            print(f"Correct attack types: {correct}")
+            print(f"Incorrect attack types: {total - correct}")
 
 
 def main():
@@ -141,7 +172,7 @@ def main():
 
     print("Loading data...")
 
-    X, labels = load_data()
+    X, labels, attack_types = load_data()
 
     print(f"Loaded records: {len(X)}")
 
@@ -153,11 +184,11 @@ def main():
 
     if choice == "1":
 
-        results = analyze_all(X, labels)
+        results = analyze_all(X, labels, attack_types)
 
     elif choice == "2":
 
-        results = simulate_iot_traffic(X, labels)
+        results = simulate_iot_traffic(X, labels, attack_types)
 
     else:
         print("Invalid choice.")
