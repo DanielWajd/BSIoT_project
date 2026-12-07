@@ -34,7 +34,7 @@ metadata_columns = ["device", "attack_type", "label", "source_file"]
 X = df.drop(columns = metadata_columns, errors = "ignore")
 X = X.select_dtypes(include = "number").astype("float32")
 
-y = df["label"].astype(int) #binary
+y = df["label"].astype(int)
 
 groups = df["device"]
 
@@ -51,6 +51,7 @@ monitor.set_stage("Splitting data")
 test_split = GroupShuffleSplit(n_splits = 1, test_size = 2, random_state = 42)
 
 train_val_idx, test_idx = next(test_split.split(X, y, groups))
+test_devices = groups.iloc[test_idx].unique()
 
 X_train_val = X.iloc[train_val_idx]
 y_train_val = y.iloc[train_val_idx]
@@ -84,6 +85,9 @@ def show_split_info(name, indices):
 
     print("Class distribution:", y.iloc[indices].value_counts().sort_index().to_dict())
 
+show_split_info("Train set", train_idx)
+show_split_info("Validation set", val_idx)
+show_split_info("Test set", test_idx)
 
 for name, target in [("Train", y_train), ("Validation", y_val), ("Test", y_test)]:
 

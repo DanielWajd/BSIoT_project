@@ -2,13 +2,17 @@ import pandas as pd
 
 df = pd.read_parquet("data/data_cleaned.parquet")
 
-benign = df[df["label"] == 0].sample(n = 150, random_state = 42)
-attacks = df[df["label"] == 1].sample(n = 150, random_state = 42)
+test_devices = ["Ecobee_Thermostat", "SimpleHome_XCS7_1002_WHT_Security_Camera"]
+
+test_df = df[df["device"].isin(test_devices)]
+
+benign = test_df[test_df["label"] == 0].sample(n = 177, random_state = 42)
+attacks = test_df[test_df["label"] == 1].sample(n = 287, random_state = 42)
 
 demo_data = pd.concat([benign, attacks])
 demo_data = demo_data.sample(frac = 1, random_state = 42)
 
-demo_data = demo_data.drop(columns = ["device", "attack_type", "source_file"], errors = "ignore")
+demo_data = demo_data.drop(columns = ["device", "source_file"], errors = "ignore")
 
 demo_data.to_csv("data/demo_api.csv", index = False)
 
